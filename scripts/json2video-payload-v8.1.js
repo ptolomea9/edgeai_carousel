@@ -1,6 +1,19 @@
 // Build json2video API payload for merging video clips with text overlays
 // v7.0: Added kinetic typography animations for headlines
 // v7.1: Added soundtrack with infinite loop to support any video length (3-10+ slides)
+// v8.1: Enhanced 3D shadow effects for text depth
+//       - Headline: kinetic animation with fade-out=0.3s
+//       - Body/Branding: Full duration with fade-out=0.3s (no start/fade-in on HTML elements)
+//       - Enhanced shadows for more depth (synthwave, anime, comic, etc.)
+// v8.1.1: Fix body text not appearing - removed start/fade-in from HTML elements
+//         (json2video doesn't support start+fade-in with position: 'custom')
+// v8.2: Body text now uses native text element with kinetic animation (same as headline)
+//       - Staggered start (0.8s) so body appears AFTER headline finishes animating
+//       - Creates dynamic reveal effect: headline animates first, then body follows
+// v8.3: Fix aspect ratio cropping for Instagram feed
+//       - Changed from instagram-story (9:16) to custom 4:5 (1080x1350)
+//       - Adjusted text Y positions for shorter canvas
+//       - Body text uses fade-in ('002') instead of kinetic animation
 const data = $input.first().json;
 
 if (!data.videoClips || data.videoClips.length === 0) {
@@ -87,49 +100,50 @@ const textAnimationByStyle = {
 };
 
 // Art style to text styling mapping
+// Enhanced shadows for 3D depth effect
 const artStyleTextMap = {
   'synthwave': {
     headlineFont: 'Orbitron',
     headlineColor: '#ff00ff',
     headlineSize: 72,
-    headlineShadow: '0 0 10px #ff00ff, 0 0 20px #ff00ff, 0 0 40px #ff00ff',
+    headlineShadow: '0 0 10px #ff00ff, 0 0 20px #ff00ff, 0 0 40px #ff00ff, 0 0 80px #ff00ff',
     bodyFont: 'Orbitron',
     bodyColor: '#ff00ff',
     bodySize: 64,
-    bodyShadow: '0 0 8px #ff00ff, 0 0 16px #ff00ff',
+    bodyShadow: '0 0 8px #ff00ff, 0 0 16px #ff00ff, 0 0 40px #ff00ff',
     bgColor: 'rgba(0,0,0,0.4)'
   },
   'anime': {
     headlineFont: 'Bangers',
     headlineColor: '#ff6b6b',
     headlineSize: 68,
-    headlineShadow: '3px 3px 0 #000000, -1px -1px 0 #ffffff',
+    headlineShadow: '4px 4px 0 #000000, -2px -2px 0 #000000, 0 0 15px rgba(0,0,0,0.5)',
     bodyFont: 'Bangers',
     bodyColor: '#ff6b6b',
     bodySize: 60,
-    bodyShadow: '2px 2px 0 #000000',
+    bodyShadow: '3px 3px 0 #000000, -1px -1px 0 #000000, 0 0 10px rgba(0,0,0,0.4)',
     bgColor: 'rgba(0,0,0,0.4)'
   },
   '3d-pixar': {
     headlineFont: 'Fredoka One',
     headlineColor: '#ffd93d',
     headlineSize: 64,
-    headlineShadow: '3px 3px 6px rgba(0,0,0,0.4)',
+    headlineShadow: '3px 3px 4px rgba(0,0,0,0.4), 6px 6px 12px rgba(0,0,0,0.2)',
     bodyFont: 'Fredoka One',
     bodyColor: '#ffd93d',
     bodySize: 56,
-    bodyShadow: '2px 2px 4px rgba(0,0,0,0.4)',
+    bodyShadow: '2px 2px 3px rgba(0,0,0,0.4), 4px 4px 8px rgba(0,0,0,0.2)',
     bgColor: 'rgba(0,0,0,0.4)'
   },
   'watercolor': {
     headlineFont: 'Pacifico',
     headlineColor: '#5c4033',
     headlineSize: 60,
-    headlineShadow: '2px 2px 4px rgba(255,255,255,0.5)',
+    headlineShadow: '2px 2px 4px rgba(255,255,255,0.6), 0 0 10px rgba(255,255,255,0.3)',
     bodyFont: 'Pacifico',
     bodyColor: '#5c4033',
     bodySize: 54,
-    bodyShadow: '1px 1px 3px rgba(255,255,255,0.5)',
+    bodyShadow: '1px 1px 3px rgba(255,255,255,0.6), 0 0 8px rgba(255,255,255,0.3)',
     bgColor: 'rgba(255,255,255,0.4)'
   },
   'minimalist': {
@@ -147,33 +161,33 @@ const artStyleTextMap = {
     headlineFont: 'Bangers',
     headlineColor: '#ffff00',
     headlineSize: 72,
-    headlineShadow: '4px 4px 0 #000000, -2px -2px 0 #000000',
+    headlineShadow: '5px 5px 0 #000000, -3px -3px 0 #000000, 2px 2px 0 #ffffff',
     bodyFont: 'Bangers',
     bodyColor: '#ffff00',
     bodySize: 64,
-    bodyShadow: '2px 2px 0 #000000',
+    bodyShadow: '3px 3px 0 #000000, -2px -2px 0 #000000, 1px 1px 0 #ffffff',
     bgColor: 'rgba(0,0,0,0.4)'
   },
   'photorealistic': {
     headlineFont: 'Playfair Display',
     headlineColor: '#ffffff',
     headlineSize: 54,
-    headlineShadow: '2px 2px 8px rgba(0,0,0,0.6)',
+    headlineShadow: '2px 2px 6px rgba(0,0,0,0.5), 4px 4px 15px rgba(0,0,0,0.3)',
     bodyFont: 'Playfair Display',
     bodyColor: '#ffffff',
     bodySize: 48,
-    bodyShadow: '1px 1px 4px rgba(0,0,0,0.5)',
+    bodyShadow: '1px 1px 4px rgba(0,0,0,0.5), 3px 3px 10px rgba(0,0,0,0.3)',
     bgColor: 'rgba(0,0,0,0.4)'
   },
   'custom': {
     headlineFont: 'Roboto',
     headlineColor: '#ffffff',
     headlineSize: 60,
-    headlineShadow: '2px 2px 6px rgba(0,0,0,0.5)',
+    headlineShadow: '3px 3px 5px rgba(0,0,0,0.5), 6px 6px 12px rgba(0,0,0,0.25)',
     bodyFont: 'Roboto',
     bodyColor: '#ffffff',
     bodySize: 54,
-    bodyShadow: '1px 1px 4px rgba(0,0,0,0.4)',
+    bodyShadow: '2px 2px 4px rgba(0,0,0,0.5), 4px 4px 10px rgba(0,0,0,0.25)',
     bgColor: 'rgba(0,0,0,0.4)'
   }
 };
@@ -197,14 +211,15 @@ for (const clip of data.videoClips) {
 
   // ============================================================
   // HEADLINE - Native text element with KINETIC ANIMATION
+  // Timeline: 0.0s - 1.2s animate in, stays until end with fade-out
   // ============================================================
   const cleanHeadline = sanitizeText(clip.headline);
   if (cleanHeadline) {
-    // Determine shadow level (0-3) based on style
+    // Determine shadow level (0-3) based on style - enhanced for 3D effect
     let shadowLevel = 2;  // Default medium shadow
     if (style.headlineShadow === 'none') {
       shadowLevel = 0;
-    } else if (style.headlineShadow.includes('40px') || style.headlineShadow.includes('20px')) {
+    } else if (style.headlineShadow.includes('80px') || style.headlineShadow.includes('40px')) {
       shadowLevel = 3;  // Strong glow (synthwave)
     }
 
@@ -212,9 +227,11 @@ for (const clip of data.videoClips) {
       type: 'text',
       style: animationStyle,  // Kinetic animation style ID
       text: cleanHeadline,
+      start: 0,               // Explicit start time
       duration: videoDuration,
+      'fade-out': 0.3,        // Smooth exit transition
       x: 0,
-      y: 120,
+      y: 100,                 // Adjusted for 4:5 canvas (1080x1350)
       width: 1080,
       height: 0,
       settings: {
@@ -231,40 +248,48 @@ for (const clip of data.videoClips) {
   }
 
   // ============================================================
-  // BODY - HTML element (NO animation, supports bullets/formatting)
+  // BODY - Native text element with FADE-IN animation
+  // v8.3: Changed from kinetic to fade-in ('002') for multi-line body text
+  // Timeline: 0.5s start (after headline starts), stays until end
   // ============================================================
-  const bodyHtml = formatBodyTextAsHtml(clip.bodyText, style);
-  if (bodyHtml) {
-    let textShadowCss = '';
-    if (style.bodyShadow && style.bodyShadow !== 'none') {
-      textShadowCss = `text-shadow: ${style.bodyShadow};`;
+  const cleanBodyText = sanitizeText(clip.bodyText);
+  if (cleanBodyText) {
+    // Determine shadow level (0-3) based on style - same logic as headline
+    let bodyShadowLevel = 2;  // Default medium shadow
+    if (style.bodyShadow === 'none') {
+      bodyShadowLevel = 0;
+    } else if (style.bodyShadow.includes('40px') || style.bodyShadow.includes('16px')) {
+      bodyShadowLevel = 3;  // Strong glow (synthwave)
     }
 
     elements.push({
-      type: 'html',
-      html: `<div style="width: 1080px; display: flex; justify-content: center;">
-        <div style="
-          font-family: ${style.bodyFont}, sans-serif;
-          font-size: ${style.bodySize}px;
-          color: ${style.bodyColor};
-          font-weight: bold;
-          background-color: ${style.bgColor};
-          ${textShadowCss}
-          text-align: center;
-          padding: 10px 20px;
-          border-radius: 8px;
-          max-width: 85%;
-        ">${bodyHtml}</div>
-      </div>`,
-      duration: videoDuration,
-      position: 'custom',
+      type: 'text',
+      style: '002',               // Fade-in only (works for any text length)
+      text: cleanBodyText,
+      start: 0.5,                 // Appear 0.5s after slide starts
+      duration: videoDuration - 0.5,  // Remain visible until end
+      'fade-out': 0.3,            // Smooth exit transition
       x: 0,
-      y: 800
+      y: 600,                     // Adjusted for 4:5 canvas (1080x1350)
+      width: 1080,
+      height: 0,
+      settings: {
+        'color': style.bodyColor,
+        'font-size': `${style.bodySize}px`,
+        'font-family': style.bodyFont,
+        'font-weight': 'bold',
+        'text-align': 'center',
+        'vertical-align': 'top',
+        'shadow': bodyShadowLevel,
+        'background-color': style.bgColor
+      }
     });
   }
 
   // ============================================================
-  // BRANDING - HTML element (NO animation, bottom-right watermark)
+  // BRANDING - HTML element with enhanced shadows
+  // NOTE: start/fade-in removed - json2video doesn't support these
+  //       with position: 'custom'. Branding now appears for full duration.
   // ============================================================
   if (data.branding && data.branding.text) {
     let textShadowCss = '';
@@ -290,10 +315,11 @@ for (const clip of data.videoClips) {
           opacity: 0.85;
         ">${data.branding.text}</div>
       </div>`,
-      duration: videoDuration,
+      duration: videoDuration,    // Full scene duration
+      'fade-out': 0.3,            // Smooth exit transition
       position: 'custom',
       x: 0,
-      y: 1800
+      y: 1250                     // Adjusted for 4:5 canvas (1080x1350)
     });
   }
 
@@ -310,7 +336,9 @@ for (const clip of data.videoClips) {
 // BUILD FINAL PAYLOAD WITH OPTIONAL SOUNDTRACK
 // ============================================================
 const payload = {
-  resolution: 'instagram-story',
+  resolution: 'custom',
+  width: 1080,
+  height: 1350,  // 4:5 ratio for Instagram feed (prevents cropping)
   scenes
 };
 

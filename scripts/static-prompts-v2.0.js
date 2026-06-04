@@ -20,59 +20,68 @@ const stylePrompts = {
 
 // Text style mapping for text-baked images - MATCHES json2video overlay styling
 // v5.0: Added bgOpacity and enhanced effect descriptions for consistency
+// v5.2: Separated font name from description to prevent font names appearing as visible text
 const textStylePrompts = {
   'synthwave': {
-    font: 'ORBITRON futuristic blocky',
-    color: '#FF00FF magenta',
+    font: 'Orbitron',
+    fontDescription: 'blocky futuristic sans-serif',
+    color: 'magenta (#FF00FF)',
     effects: 'neon glow, 2px outer glow',
     bgColor: 'black',
     bgOpacity: '70%'
   },
   'anime': {
-    font: 'BANGERS bold comic',
-    color: '#FF6B6B coral red',
+    font: 'Bangers',
+    fontDescription: 'bold comic-style display',
+    color: 'coral red (#FF6B6B)',
     effects: '2px black outline',
     bgColor: 'black',
     bgOpacity: '60%'
   },
   '3d-pixar': {
-    font: 'FREDOKA ONE rounded bubble',
-    color: '#FFD93D golden yellow',
+    font: 'Fredoka One',
+    fontDescription: 'rounded bubble friendly',
+    color: 'golden yellow (#FFD93D)',
     effects: '3px soft drop shadow',
     bgColor: 'black',
     bgOpacity: '50%'
   },
   'watercolor': {
-    font: 'PACIFICO elegant script',
-    color: '#5C4033 warm brown',
+    font: 'Pacifico',
+    fontDescription: 'elegant flowing script',
+    color: 'warm brown (#5C4033)',
     effects: '2px white halo',
     bgColor: 'cream white',
     bgOpacity: '70%'
   },
   'minimalist': {
-    font: 'MONTSERRAT clean sans-serif',
-    color: '#1A1A1A near black',
+    font: 'Montserrat',
+    fontDescription: 'clean modern sans-serif',
+    color: 'near black (#1A1A1A)',
     effects: 'none',
     bgColor: 'white',
     bgOpacity: '80%'
   },
   'comic': {
-    font: 'BANGERS bold comic',
-    color: '#FFFF00 bright yellow',
+    font: 'Bangers',
+    fontDescription: 'bold comic-style display',
+    color: 'bright yellow (#FFFF00)',
     effects: '3px thick black outline',
     bgColor: 'black',
     bgOpacity: '70%'
   },
   'photorealistic': {
-    font: 'PLAYFAIR DISPLAY elegant serif',
-    color: '#FFFFFF white',
+    font: 'Playfair Display',
+    fontDescription: 'elegant classic serif',
+    color: 'white (#FFFFFF)',
     effects: '4px dark drop shadow',
     bgColor: 'black',
     bgOpacity: '60%'
   },
   'custom': {
-    font: 'ROBOTO clean sans-serif',
-    color: '#FFFFFF white',
+    font: 'Roboto',
+    fontDescription: 'clean modern sans-serif',
+    color: 'white (#FFFFFF)',
     effects: '2px subtle shadow',
     bgColor: 'black',
     bgOpacity: '60%'
@@ -123,7 +132,7 @@ const outputType = webhookData.outputType || 'static';
 const slidePrompts = slides.map((slide, index) => {
   // Character consistency prompt - slide-specific
   const characterConsistencyPrompt = `CHARACTER CONSISTENCY ACROSS SLIDES (CRITICAL):
-This is slide ${index + 1} of ${slides.length}. The character MUST be IDENTICAL across ALL slides:
+The character MUST be IDENTICAL across ALL slides in this carousel:
 - SAME face/head structure and features
 - SAME body type and proportions
 - SAME clothing/outfit/colors
@@ -147,7 +156,7 @@ This is slide ${index + 1} of ${slides.length}. The character MUST be IDENTICAL 
   const styleReinforcement = `
 
 CRITICAL CONSISTENCY REQUIREMENTS:
-- This is slide ${index + 1} of ${slides.length}
+- Maintain consistent character appearance throughout all slides
 - Maintain EXACTLY the same ${webhookData.artStyle} visual style
 - Keep the SAME character from the reference image
 - Character must look identical to previous/next slides
@@ -167,75 +176,86 @@ ${characterNegativePrompt}${styleReinforcement}`;
   const safeBodyText = (slide.bodyText || '').replace(/"/g, "'").replace(/\n/g, ' ');
   
   
-  // Build branding prompt for bottom-right watermark
-  let brandingPrompt = '';
-  if (webhookData.branding && webhookData.branding.text) {
-    const brandText = webhookData.branding.text.replace(/"/g, "'");
-    brandingPrompt = `
-
-BRANDING WATERMARK at BOTTOM-RIGHT CORNER: "${brandText}"
-Small subtle text (about 50% of headline size), same font family and color as headline.
-Position: Bottom-right corner with slight padding from edges.
-Style: Subtle, semi-transparent watermark, should not distract from main content.`;
-  }
-
-// v5.0: Enhanced text prompts with exact positioning for consistency
+// v5.2: Enhanced text prompts with exact positioning for consistency
 // Anatomical lock prevents extra appendages (wings, limbs, tails)
 const anatomicalLock = 'ANATOMICAL LOCK: Character MUST have EXACT same body parts as reference - NO extra wings, limbs, tails, or heads. NO duplicating or morphing body parts. No mouth movements - characters must not look like they are speaking in any way';
 
-// Build branding instruction with exact positioning
+// Build branding instruction - restructured to avoid "5% ORBITRON" rendering issue
 let brandingInstruction = '';
+let brandText = '';
 if (webhookData.branding && webhookData.branding.text) {
-  const brandText = webhookData.branding.text.replace(/"/g, "'");
+  brandText = webhookData.branding.text.replace(/"/g, "'");
   brandingInstruction = `
 
-BRANDING WATERMARK:
-- Text: "${brandText}"
-- Position: BOTTOM-RIGHT corner, 5% padding from edges
-- Size: 40% of headline size
-- Style: Same font family, same color, ${textStyle.bgOpacity} opacity`;
+WATERMARK (bottom-right corner):
+- Render this exact text: "${brandText}"
+- Small subtle size, about 40% of headline size
+- Same color as headline text
+- Semi-transparent appearance
+- Do NOT add any other text near the watermark`;
 }
 
-// v5.0: Strict positioning and sizing specifications for consistent text styling
-const textPrompt = `${stylePrompt}
+// v5.2: Add hero adherence to text prompt + restructured to prevent instruction-as-text rendering
+const textPrompt = `${heroAdherencePrompt}${characterConsistencyPrompt}${stylePrompt}
 
 Scene: ${characterDescription} ${characterAction}.
 
 ${anatomicalLock}
 
-=== TEXT OVERLAY SPECIFICATIONS (MUST FOLLOW EXACTLY) ===
+=== TEXT OVERLAY SPECIFICATIONS ===
 
-HEADLINE:
-- Text: "${safeHeadline}"
-- Position: TOP of image, 8% from top edge, HORIZONTALLY CENTERED
-- Font: ${textStyle.font}, UPPERCASE
-- Size: LARGE (approximately 6% of image height)
-- Color: ${textStyle.color}
+HEADLINE TEXT:
+- Content: "${safeHeadline}"
+- Position: Top center, leave margin at top
+- Typography: ${textStyle.fontDescription} font
+- Appearance: Large uppercase letters, ${textStyle.color}
 - Effect: ${textStyle.effects}
-- Background: Rounded rectangle, ${textStyle.bgColor} at ${textStyle.bgOpacity} opacity
-- Padding: 15px horizontal, 10px vertical around text
+- Background: Semi-transparent ${textStyle.bgColor} rounded pill behind text
 
 BODY TEXT:
-- Text: "${safeBodyText}"
-- Position: UPPER-CENTER, 25% from top edge, HORIZONTALLY CENTERED
-- Font: ${textStyle.font}
-- Size: MEDIUM (approximately 3.5% of image height)
-- Color: ${textStyle.color}
-- Effect: ${textStyle.effects}
-- Background: Same style as headline - rounded rectangle, ${textStyle.bgColor} at ${textStyle.bgOpacity} opacity
-- Padding: 12px horizontal, 8px vertical around text
-- Max width: 85% of image width, text wraps if needed${brandingInstruction}
+- Content: "${safeBodyText}"
+- Position: Below headline, horizontally centered
+- Typography: ${textStyle.fontDescription} font
+- Appearance: Medium size, ${textStyle.color}
+- Background: Same style as headline${brandingInstruction}
 
-CONSISTENCY RULES (CRITICAL):
-- ALL slides MUST use IDENTICAL text styling
-- Font family: ALWAYS ${textStyle.font}
-- Font color: ALWAYS ${textStyle.color}
-- Background style: ALWAYS rounded rectangles with ${textStyle.bgOpacity} ${textStyle.bgColor}
-- Text MUST be clearly readable - ensure sufficient contrast
-- NO decorative borders, frames, or embellishments around text
-- NO varying font sizes between slides
-- Text backgrounds should be simple, clean, and uniform
-${styleReinforcement}`;
+IMPORTANT:
+- Render ONLY the text content shown in quotes above
+- Do NOT include font names, percentages, or technical specs as visible text
+- Do NOT render instructions as text
+
+STRICT RULES:
+- ALL slides must have IDENTICAL text styling and sizing
+- Use ${textStyle.fontDescription} font consistently on every slide
+- Use ${textStyle.color} for all text
+
+TEXT VISIBILITY (CRITICAL):
+- Text MUST always be clearly readable
+- The text background pill MUST provide sufficient contrast
+- If background scene is dark, ensure text pill is visible
+- If background scene is light, ensure text pill provides contrast
+- Minimum contrast: text should be instantly readable at a glance
+- Text background pill opacity should be high enough to ensure legibility
+
+DO NOT:
+- NEVER render font names, sizes, or percentages as visible text
+- NEVER include technical specifications in the image
+- ONLY render the headline, body text, and watermark text provided
+- If uncertain about text content, render NOTHING rather than instructions
+${styleReinforcement}
+
+=== FINAL CHECK ===
+The ONLY visible text in this image should be:
+1. Headline: "${safeHeadline}"
+2. Body text: "${safeBodyText}"
+3. Watermark: "${brandText}"
+
+Do NOT render any of the following as visible text:
+- Font names (Orbitron, Bangers, Montserrat, etc.)
+- Percentages (5%, 70%, 80%, etc.)
+- Technical terms (opacity, padding, font family, font size)
+- Color codes (#FF00FF, rgba, etc.)
+- Any instruction words from this prompt`;
 
   return {
     slideNumber: slide.slideNumber || index + 1,

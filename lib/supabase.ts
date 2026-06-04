@@ -43,7 +43,7 @@ function getServerClient(): SupabaseClient {
 
 // Status details stored in Supabase for serverless persistence
 export interface StatusDetails {
-  status: 'analyzing' | 'generating' | 'animating' | 'complete' | 'error'
+  status: 'analyzing' | 'generating' | 'overlaying' | 'animating' | 'complete' | 'error'
   progress: number
   message?: string
   currentSlide?: number

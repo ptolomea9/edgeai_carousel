@@ -18,6 +18,7 @@ import { BrandingOptions } from './branding-options'
 import { OutputOptions } from './output-options'
 import { MusicLibrary } from './music-library'
 import { CarouselPreview } from './carousel-preview'
+import { CaptionStylePicker } from './caption-style-picker'
 import { UserMenu } from '@/components/auth/user-menu'
 import type {
   CarouselConfig,
@@ -25,9 +26,12 @@ import type {
   ArtStyle,
   OutputType,
   GenerationStatus,
+  CaptionStyles,
 } from './types'
+import { DEFAULT_CAPTION_STYLES } from './types'
 
 const DEFAULT_SLIDE_COUNT = 6
+const CAPTION_PREFS_KEY = 'carousel-caption-preferences'
 
 const MemoizedDithering = memo(Dithering)
 
@@ -37,6 +41,25 @@ const isValidEmail = (email: string): boolean => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
          !email.includes('..') &&
          email.split('.').pop()!.length >= 2
+}
+
+// Load saved caption preferences from localStorage
+const loadSavedCaptionPreferences = (): CaptionStyles | null => {
+  if (typeof window === 'undefined') return null
+  try {
+    const saved = localStorage.getItem(CAPTION_PREFS_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      // Validate the structure has required fields
+      if (parsed.font && parsed.headlineColor && parsed.bodyColor &&
+          parsed.headlineAnimation && parsed.bodyAnimation) {
+        return parsed as CaptionStyles
+      }
+    }
+  } catch {
+    // Ignore parse errors, return null
+  }
+  return null
 }
 
 function generateSlideContents(count: number): SlideContent[] {
@@ -86,6 +109,24 @@ export function CarouselCreator() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [generationStatus, setGenerationStatus] =
     useState<GenerationStatus | null>(null)
+
+  // Caption styles state with localStorage initialization
+  const [captionStyles, setCaptionStyles] = useState<CaptionStyles>(DEFAULT_CAPTION_STYLES)
+
+  // Load saved caption preferences on mount
+  useEffect(() => {
+    const saved = loadSavedCaptionPreferences()
+    if (saved) {
+      setCaptionStyles(saved)
+    }
+  }, [])
+
+  // Save caption preferences to localStorage when they change
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(CAPTION_PREFS_KEY, JSON.stringify(captionStyles))
+    }
+  }, [captionStyles])
 
   // Auto-select first style-matched music track when video output is enabled
   useEffect(() => {
@@ -290,6 +331,7 @@ export function CarouselCreator() {
       musicTrackId: selectedMusicTrackId || undefined,
       musicUrl: selectedMusicUrl || undefined,
       recipientEmail: recipientEmail.trim() || undefined,
+      captionStyles,
     }),
     [
       heroImagePreview,
@@ -303,6 +345,7 @@ export function CarouselCreator() {
       selectedMusicTrackId,
       selectedMusicUrl,
       recipientEmail,
+      captionStyles,
     ]
   )
 
@@ -481,22 +524,28 @@ export function CarouselCreator() {
             {/* Tabs for Configuration - Staggered entrance */}
             <div className="bg-black/70 border border-white/10 rounded-xl backdrop-blur-sm p-4 card-hover noise-overlay animate-fade-in-up delay-200">
               <Tabs defaultValue="style" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-black/50 border border-[var(--teal-900)]/30 rounded-lg p-1">
+                <TabsList className="grid w-full grid-cols-4 bg-black/50 border border-[var(--teal-900)]/30 rounded-lg p-1">
                   <TabsTrigger
                     value="style"
-                    className="rounded-md font-medium data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
+                    className="rounded-md font-medium text-sm data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
                   >
                     Style
                   </TabsTrigger>
                   <TabsTrigger
                     value="content"
-                    className="rounded-md font-medium data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
+                    className="rounded-md font-medium text-sm data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
                   >
                     Content
                   </TabsTrigger>
                   <TabsTrigger
+                    value="captions"
+                    className="rounded-md font-medium text-sm data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
+                  >
+                    Captions
+                  </TabsTrigger>
+                  <TabsTrigger
                     value="output"
-                    className="rounded-md font-medium data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
+                    className="rounded-md font-medium text-sm data-[state=active]:bg-[var(--teal-500)] data-[state=active]:text-black data-[state=active]:glow-teal-sm transition-all duration-300"
                   >
                     Output
                   </TabsTrigger>
@@ -545,6 +594,16 @@ export function CarouselCreator() {
                       onIncludeBrandingChange={setIncludeBranding}
                     />
                   </section>
+                </TabsContent>
+
+                {/* Captions Tab */}
+                <TabsContent value="captions" className="mt-4">
+                  <CaptionStylePicker
+                    captionStyles={captionStyles}
+                    onChange={setCaptionStyles}
+                    sampleHeadline={slides[0]?.headline || 'Dream Home'}
+                    sampleBody={slides[0]?.bodyText || 'Find your perfect space today'}
+                  />
                 </TabsContent>
 
                 {/* Output Tab */}

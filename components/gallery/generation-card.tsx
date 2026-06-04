@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
-import { Play, Pause, Images, Check, Info } from 'lucide-react'
+import { Play, Pause, Images, Check, Info, Loader2, Video } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { GenerationWithSlides } from '@/lib/supabase'
 
@@ -27,6 +27,7 @@ export function GenerationCard({
 }: GenerationCardProps) {
   const firstSlide = generation.slides[0]
   const hasVideo = !!generation.video_url
+  const isVideoProcessing = !generation.video_url && generation.video_execution?.pending === true
   const [isPlaying, setIsPlaying] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
@@ -150,6 +151,14 @@ export function GenerationCard({
           <div className="absolute top-2 right-2 bg-[var(--teal-900)]/90 px-2 py-1 rounded-md flex items-center gap-1 backdrop-blur-sm border border-[var(--teal-700)]/50">
             <Play className="size-3 fill-[var(--teal-400)] text-[var(--teal-400)]" />
             <span className="text-xs text-[var(--teal-300)]">Video</span>
+          </div>
+        )}
+
+        {/* Video processing indicator (amber badge with spinner) */}
+        {isVideoProcessing && !hasVideo && (
+          <div className="absolute top-2 right-2 bg-amber-900/90 px-2 py-1 rounded-md flex items-center gap-1.5 backdrop-blur-sm border border-amber-600/50 z-10">
+            <Loader2 className="size-3 text-amber-400 animate-spin" />
+            <span className="text-xs text-amber-300">Video Processing...</span>
           </div>
         )}
 

@@ -236,6 +236,15 @@ export function getMusicUrl(trackId: string | undefined): string | undefined {
   return `${baseUrl}${track.fullUrl}`
 }
 
+// Caption styling types (matching frontend types)
+export interface CaptionStyles {
+  font: string        // Font family name (e.g., 'Montserrat')
+  headlineColor: string      // HEX color
+  bodyColor: string          // HEX color
+  headlineAnimation: string  // Animation style ID ('002' - '007')
+  bodyAnimation: string      // Animation style ID ('002' - '007')
+}
+
 export interface N8nWebhookPayload {
   heroImage: string | null
   slideCount: number
@@ -256,6 +265,7 @@ export interface N8nWebhookPayload {
   musicTrackId?: string
   musicUrl?: string // Direct URL for custom-generated tracks (bypasses getMusicUrl lookup)
   recipientEmail?: string
+  captionStyles?: CaptionStyles // User-controlled caption styling for video text overlays
 }
 
 export interface N8nWebhookResponse {
@@ -321,6 +331,7 @@ export async function triggerCarouselGeneration(
           slideDuration: 3,
           transitionDuration: 0.5,
           recipientEmail: payload.recipientEmail,
+          captionStyles: payload.captionStyles,
         }).catch((error) => {
           console.error('Video generation trigger failed:', error)
         })
@@ -346,6 +357,7 @@ export interface VideoGenerationPayload {
   slideDuration?: number
   transitionDuration?: number
   recipientEmail?: string
+  captionStyles?: CaptionStyles // User-controlled caption styling for video text overlays
 }
 
 export async function triggerVideoGeneration(
@@ -392,7 +404,7 @@ export async function triggerVideoGeneration(
 }
 
 export interface GenerationStatusResponse {
-  status: 'analyzing' | 'generating' | 'animating' | 'complete' | 'error'
+  status: 'analyzing' | 'generating' | 'overlaying' | 'animating' | 'complete' | 'error'
   progress: number
   message?: string
   currentSlide?: number

@@ -368,3 +368,119 @@
     border-radius: inherit;
   }
 }
+
+/* ============================================================================
+   Caption Animation Keyframes (for caption style picker preview)
+   These match json2video animation styles
+   ============================================================================ */
+
+/* 002: Fade In - Smooth fade entrance */
+@keyframes caption-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 003: Word-by-Word - Words appear sequentially (simulated with opacity pulse) */
+@keyframes caption-word-by-word {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* 004: Letter-by-Letter - Each letter appears */
+@keyframes caption-letter-by-letter {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    letter-spacing: 0.5em;
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: normal;
+  }
+}
+
+/* 005: Jumping - Energetic bounce */
+@keyframes caption-jumping {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.05);
+  }
+  70% {
+    transform: translateY(5px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 006: Revealing - Progressive reveal from left */
+@keyframes caption-revealing {
+  0% {
+    opacity: 0;
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* 007: Domino - Letters fall in sequence (simulated) */
+@keyframes caption-domino {
+  0% {
+    opacity: 0;
+    transform: perspective(400px) rotateX(-90deg);
+    transform-origin: top center;
+  }
+  50% {
+    transform: perspective(400px) rotateX(10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(400px) rotateX(0);
+  }
+}
+
+/* Caption animation utility classes */
+@layer utilities {
+  .caption-fade-in {
+    animation: caption-fade-in 0.6s ease-out forwards;
+  }
+
+  .caption-word-by-word {
+    animation: caption-word-by-word 0.8s ease-out forwards;
+  }
+
+  .caption-letter-by-letter {
+    animation: caption-letter-by-letter 0.7s ease-out forwards;
+  }
+
+  .caption-jumping {
+    animation: caption-jumping 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .caption-revealing {
+    animation: caption-revealing 0.7s ease-out forwards;
+  }
+
+  .caption-domino {
+    animation: caption-domino 0.6s ease-out forwards;
+  }
+}
